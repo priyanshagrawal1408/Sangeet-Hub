@@ -12,7 +12,7 @@ export default function DashboardPage() {
   return (
     <main className="min-h-screen pt-16 flex bg-[#0d0f12]">
       <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-white/10 p-5">
-        <div className="font-black text-[#d51f36] mb-8">CINENOVA ADMIN</div>
+        <div className="font-black text-[#d51f36] mb-8">SANGEET HUB ADMIN</div>
         {nav.map(([label, path]) => <Link key={path} to={`/dashboard/${path}`} className="px-3 py-3 rounded-md text-sm text-white/70 hover:bg-white/5 hover:text-white">{label}</Link>)}
       </aside>
       <div className="flex-1 p-4 md:p-8 overflow-hidden">

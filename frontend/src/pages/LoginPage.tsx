@@ -23,9 +23,9 @@ export default function LoginPage() {
   return (
     <main className="min-h-screen grid lg:grid-cols-[1.2fr_420px] bg-[radial-gradient(circle_at_20%_20%,#7f1725_0,transparent_35%),#08090b]">
       <section className="hidden lg:flex flex-col justify-end p-14 pb-24">
-        <div className="text-[#d51f36] text-3xl font-black">CINENOVA</div>
-        <h1 className="text-6xl max-w-xl font-black leading-none mt-8">Cinema, without limits.</h1>
-        <p className="text-white/60 mt-5 max-w-lg">Premium stories. Cinematic previews. One private destination.</p>
+        <div className="text-[#d51f36] text-3xl font-black">SANGEET HUB</div>
+        <h1 className="text-6xl max-w-xl font-black leading-none mt-8">The Dance night begins</h1>
+        <p className="text-white/60 mt-5 max-w-lg">Take you plate and recline on the seat, ENJOY</p>
       </section>
       <section className="bg-black/55 backdrop-blur-xl flex items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-sm">

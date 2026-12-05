@@ -19,7 +19,7 @@ export default function HomePage() {
         <img src={hero.bannerUrl} className="absolute inset-0 h-full w-full object-cover" alt="" />
         <div className="absolute inset-0 bg-[linear-gradient(90deg,#08090b_0%,rgba(8,9,11,.85)_28%,rgba(8,9,11,.15)_70%),linear-gradient(0deg,#08090b_0%,transparent_45%)]" />
         <div className="relative z-10 px-4 md:px-10 pb-14 max-w-2xl">
-          <div className="text-[#d51f36] font-bold tracking-[.3em] text-xs mb-3">CINENOVA ORIGINAL</div>
+          <div className="text-[#d51f36] font-bold tracking-[.3em] text-xs mb-3">SANGEET HUB ORIGINAL</div>
           <h1 className="text-5xl md:text-7xl leading-none font-black">{hero.title}</h1>
           <p className="mt-5 text-sm md:text-base text-white/80 line-clamp-3">{hero.description}</p>
           <div className="mt-3 text-sm text-white/60">{hero.releaseYear} · {hero.primaryGenre} · {hero.duration} min · {hero.contentRating}</div>

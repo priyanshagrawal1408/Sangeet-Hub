@@ -1,6 +1,6 @@
-# CineNova
+# Sangeet Hub
 
-CineNova is a full-stack, private movie streaming application built with React, TypeScript, Vite, Tailwind CSS, Express, and PostgreSQL/Prisma.
+Sangeet Hub is a full-stack, private movie streaming application built with React, TypeScript, Vite, Tailwind CSS, Express, and PostgreSQL/Prisma.
 
 ## Project structure
 
@@ -55,7 +55,7 @@ Hosted PostgreSQL options include Neon, Supabase, or Railway.
 
 ## Accounts
 
-Set `SEED_ORGANIZER_USERNAME`, `SEED_ORGANIZER_PASSWORD`, `SEED_GUEST_USERNAME`, and `SEED_GUEST_PASSWORD` before running `npm run seed`. The guest username defaults to `Gue10067ts`, but the guest account is only seeded when its password is supplied through the environment. No passwords are stored in frontend code or committed to the repository. Usernames are matched case-insensitively.
+Set `SEED_ORGANIZER_USERNAME`, `SEED_ORGANIZER_PASSWORD`, `SEED_GUEST_USERNAME`, and `SEED_GUEST_PASSWORD` before running `npm run seed`. Default usernames are `Org10067.ssp` and `Gue10067ts`; accounts are seeded only when their passwords are supplied through the environment. No passwords are stored in frontend code or committed to the repository. Usernames are matched case-insensitively.
 
 ## Environment
 
