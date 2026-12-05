@@ -5,7 +5,7 @@ import type { User } from '../types';
 interface AuthValue {
   user: User | null;
   loading: boolean;
-  login: (username: string, password: string, rememberDevice: boolean) => Promise<void>;
+  login: (username: string, rememberDevice: boolean) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -35,8 +35,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }).finally(() => setLoading(false));
   }, []);
 
-  async function login(username: string, password: string, rememberDevice: boolean) {
-    const response = await api.post('/api/auth/login', { username, password, rememberDevice, deviceId: deviceId() });
+  async function login(username: string, rememberDevice: boolean) {
+    const response = await api.post('/api/auth/login', { username, rememberDevice, deviceId: deviceId() });
     setAccessToken(response.data.accessToken);
     setCsrfToken(response.data.csrfToken);
     setUser(response.data.user);

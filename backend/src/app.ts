@@ -3,7 +3,6 @@ import express, { Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
-import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import multer from 'multer';
@@ -55,18 +54,17 @@ app.get('/api/csrf', (_req, res) => res.json({ csrfToken: setCsrf(res) }));
 
 app.post('/api/auth/login', async (req, res) => {
   await seedDevUsers();
-  const { username, password, rememberDevice, deviceId } = req.body as { username?: string; password?: string; rememberDevice?: boolean; deviceId?: string };
+  const { username, rememberDevice, deviceId } = req.body as { username?: string; rememberDevice?: boolean; deviceId?: string };
   const normalized = (username || '').trim().toLocaleLowerCase('en-US');
   const key = `${req.ip}:${normalized}`;
   const attempt = loginAttempts.get(key);
   if (attempt?.until && attempt.until > Date.now()) return res.status(429).json({ error: 'Too many attempts. Try again later.' });
   const user = users.find((item) => item.username.toLocaleLowerCase('en-US') === normalized);
-  const valid = user?.isActive && await bcrypt.compare(password || '', user.passwordHash);
-  if (!valid) {
+  if (!user?.isActive) {
     const next = { count: (attempt?.count || 0) + 1, until: 0 };
     if (next.count >= 5) next.until = Date.now() + 15 * 60 * 1000;
     loginAttempts.set(key, next);
-    return res.status(401).json({ error: 'Username or password is incorrect.' });
+    return res.status(401).json({ error: 'Username is not recognized.' });
   }
   loginAttempts.delete(key);
   const rawRefresh = refreshToken();
@@ -245,14 +243,11 @@ app.delete('/api/organizer/categories/:id', authenticate, organizerOnly, csrf, (
 app.get('/api/organizer/guests', authenticate, organizerOnly, (_req, res) => res.json(users.filter((user) => user.role === 'GUEST').map(publicUser)));
 app.post('/api/organizer/guests', authenticate, organizerOnly, csrf, async (req, res) => {
   const username = String(req.body.username || '').trim();
-  const password = String(req.body.password || '');
-  if (!/^[a-zA-Z0-9._-]{3,32}$/.test(username) || password.length < 8) {
-    return res.status(400).json({ error: 'Username must be 3–32 letters, numbers, dots, underscores or hyphens; password must be at least 8 characters' });
-  }
+  if (!/^[a-zA-Z0-9._-]{3,32}$/.test(username)) return res.status(400).json({ error: 'Username must be 3–32 letters, numbers, dots, underscores or hyphens' });
   if (users.some((user) => user.username.toLocaleLowerCase('en-US') === username.toLocaleLowerCase('en-US'))) {
     return res.status(409).json({ error: 'Username already exists' });
   }
-  const user = { id: `guest-${crypto.randomUUID()}`, username, passwordHash: await bcrypt.hash(password, 12), role: 'GUEST' as const, name: req.body.name || 'Guest', isActive: true, createdAt: new Date().toISOString() };
+  const user = { id: `guest-${crypto.randomUUID()}`, username, role: 'GUEST' as const, name: req.body.name || 'Guest', isActive: true, createdAt: new Date().toISOString() };
   users.push(user);
   res.status(201).json(publicUser(user));
 });
@@ -263,19 +258,7 @@ app.put('/api/organizer/guests/:id', authenticate, organizerOnly, csrf, async (r
     user.isActive = req.body.isActive;
     if (!user.isActive) for (const [id, session] of sessions) if (session.userId === user.id) session.revokedAt = Date.now();
   }
-  if (req.body.password) {
-    user.passwordHash = await bcrypt.hash(String(req.body.password), 12);
-    for (const [id, session] of sessions) if (session.userId === user.id) session.revokedAt = Date.now();
-  }
   res.json(publicUser(user));
-});
-
-app.put('/api/organizer/password', authenticate, organizerOnly, csrf, async (req: AuthRequest, res) => {
-  const password = String(req.body.password || '');
-  if (password.length < 12) return res.status(400).json({ error: 'Password must be at least 12 characters' });
-  req.user!.passwordHash = await bcrypt.hash(password, 12);
-  for (const [, session] of sessions) if (session.userId === req.user!.id) session.revokedAt = Date.now();
-  res.json({ ok: true });
 });
 
 app.post('/api/uploads', authenticate, organizerOnly, csrf, upload.array('files', 10), (req, res) => {

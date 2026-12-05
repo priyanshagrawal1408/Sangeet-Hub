@@ -6,8 +6,6 @@ export default function LoginPage() {
   const { user, loading, login } = useAuth();
   const navigate = useNavigate();
   const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [visible, setVisible] = useState(false);
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -16,7 +14,7 @@ export default function LoginPage() {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true); setError('');
-    try { await login(username, password, remember); navigate('/'); }
+    try { await login(username, remember); navigate('/'); }
     catch (error: any) { setError(error.response?.data?.error || 'Unable to sign in.'); }
     finally { setBusy(false); }
   }
@@ -35,13 +33,7 @@ export default function LoginPage() {
             <input value={username} onChange={(event) => setUsername(event.target.value)} required autoComplete="username"
               placeholder="Enter your username" className="mt-2 mb-5 h-12 w-full rounded-md border border-white/15 bg-white/5 px-4 outline-none focus:border-[#d51f36]" />
           </label>
-          <label className="block text-sm text-white/70">Password
-            <div className="mt-2 mb-5 flex h-12 rounded-md border border-white/15 bg-white/5 focus-within:border-[#d51f36]">
-              <input value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" type={visible ? 'text' : 'password'}
-                className="min-w-0 flex-1 bg-transparent px-4 outline-none" />
-              <button type="button" onClick={() => setVisible(!visible)} className="px-4 text-xs text-white/60">{visible ? 'Hide' : 'Show'}</button>
-            </div>
-          </label>
+          <p className="mb-5 text-xs text-amber-200/80">Username-only sign-in does not verify identity. Anyone who knows an organizer username can manage content.</p>
           <label className="flex items-center gap-2 text-sm text-white/70 mb-6">
             <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /> Remember this device
           </label>

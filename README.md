@@ -55,7 +55,7 @@ Hosted PostgreSQL options include Neon, Supabase, or Railway.
 
 ## Accounts
 
-Set `SEED_ORGANIZER_USERNAME`, `SEED_ORGANIZER_PASSWORD`, `SEED_GUEST_USERNAME`, and `SEED_GUEST_PASSWORD` before running `npm run seed`. Default usernames are `Org10067.ssp` and `Gue10067ts`; accounts are seeded only when their passwords are supplied through the environment. No passwords are stored in frontend code or committed to the repository. Usernames are matched case-insensitively.
+Set `SEED_ORGANIZER_USERNAME` and `SEED_GUEST_USERNAME` before running `npm run seed`. Defaults are `Org10067.ssp` and `Gue10067ts`; usernames are matched case-insensitively. Username-only sign-in does not verify identity: anyone who knows the organizer username can manage content. Do not use this mode for a private or production library.
 
 ## Environment
 
@@ -67,7 +67,7 @@ The default adapter writes uploads to `backend/uploads/` and serves files at `/a
 
 ## Security
 
-- Short-lived bearer access tokens
+- Username-only sign-in with short-lived bearer access tokens. This does not securely authenticate identity.
 - HttpOnly refresh cookies with server-side session revocation
 - Refresh rotation and reuse detection
 - CSRF double-submit/custom-header protection
@@ -93,7 +93,7 @@ npm run build
 - Media: Cloudflare R2 or Supabase Storage.
 - Production cookies require HTTPS, `Secure`, `HttpOnly`, and an appropriate `SameSite` setting.
 - Set `CORS_ORIGIN` to the exact frontend origin and `COOKIE_DOMAIN` to the production parent domain.
-- On Vercel, add both seed usernames and passwords in the backend project's Environment Variables, then redeploy. Set passwords privately in Vercel's dashboard; do not commit them or paste them into shell commands.
+- On Vercel, set seed usernames in the backend project's Environment Variables, then redeploy. Username-only access is not suitable for protecting a private organizer dashboard.
 
 ## Completed feature checklist
 

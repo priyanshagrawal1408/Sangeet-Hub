@@ -11,7 +11,6 @@ describe('CineNova RBAC', () => {
   it('guest token cannot access organizer endpoints', async () => {
     const login = await request(app).post('/api/auth/login').send({
       username: 'gUe10067tS',
-      password: process.env.SEED_GUEST_PASSWORD,
       deviceId: 'jest-device',
     });
     expect(login.status).toBe(200);
@@ -26,5 +25,23 @@ describe('CineNova RBAC', () => {
       const response = await (request(app)[method] as any)(endpoint).set('Authorization', `Bearer ${token}`);
       expect(response.status).toBe(403);
     }
+  });
+
+  it('organizer username receives organizer access without a password', async () => {
+    const login = await request(app).post('/api/auth/login').send({
+      username: 'ORGANIZER_TEST',
+      deviceId: 'organizer-test-device',
+    });
+    expect(login.status).toBe(200);
+    expect(login.body.user.role).toBe('ORGANIZER');
+    const stats = await request(app)
+      .get('/api/organizer/stats')
+      .set('Authorization', `Bearer ${login.body.accessToken}`);
+    expect(stats.status).toBe(200);
+  });
+
+  it('rejects unknown usernames', async () => {
+    const response = await request(app).post('/api/auth/login').send({ username: 'not-configured' });
+    expect(response.status).toBe(401);
   });
 });

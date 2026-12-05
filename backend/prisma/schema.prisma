@@ -15,7 +15,6 @@ enum Role {
 model User {
   id           String         @id @default(cuid())
   username     String         @unique
-  passwordHash String
   role         Role
   name         String?
   isActive     Boolean        @default(true)

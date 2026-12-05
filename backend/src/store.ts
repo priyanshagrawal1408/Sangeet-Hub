@@ -1,4 +1,3 @@
-import bcrypt from 'bcryptjs';
 import { Category, Movie, User } from './types';
 
 export const users: User[] = [];
@@ -63,25 +62,22 @@ export function seedDevUsers() {
       {
         id: 'organizer-1',
         username: process.env.SEED_ORGANIZER_USERNAME,
-        password: process.env.SEED_ORGANIZER_PASSWORD,
         role: 'ORGANIZER' as const,
         name: 'Organizer',
       },
       {
         id: 'guest-1',
         username: process.env.SEED_GUEST_USERNAME || 'Gue10067ts',
-        password: process.env.SEED_GUEST_PASSWORD,
         role: 'GUEST' as const,
         name: 'Guest',
       },
     ];
 
     for (const account of accounts) {
-      if (!account.username || !account.password) continue;
+      if (!account.username) continue;
       users.push({
         id: account.id,
         username: account.username.trim(),
-        passwordHash: await bcrypt.hash(account.password, 12),
         role: account.role,
         name: account.name,
         isActive: true,
