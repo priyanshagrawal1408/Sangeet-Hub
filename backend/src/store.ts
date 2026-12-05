@@ -59,20 +59,35 @@ export function seedDevUsers() {
   if (users.length) return Promise.resolve();
   if (seedPromise) return seedPromise;
   seedPromise = (async () => {
-    const organizerHash = await bcrypt.hash(process.env.SEED_ORGANIZER_PASSWORD || 'Organizer123!', 12);
-    const guestHash = await bcrypt.hash(process.env.SEED_GUEST_PASSWORD || 'Guest123!', 12);
-    users.push({
-    id: 'organizer-1',
-    phoneNumber: process.env.SEED_ORGANIZER_PHONE || '+15550000001',
-    passwordHash: organizerHash,
-    role: 'ORGANIZER', name: 'Organizer', isActive: true, createdAt: new Date().toISOString(),
-    });
-    users.push({
-    id: 'guest-1',
-    phoneNumber: process.env.SEED_GUEST_PHONE || '+15550000002',
-    passwordHash: guestHash,
-    role: 'GUEST', name: 'Guest', isActive: true, createdAt: new Date().toISOString(),
-    });
+    const accounts = [
+      {
+        id: 'organizer-1',
+        username: process.env.SEED_ORGANIZER_USERNAME,
+        password: process.env.SEED_ORGANIZER_PASSWORD,
+        role: 'ORGANIZER' as const,
+        name: 'Organizer',
+      },
+      {
+        id: 'guest-1',
+        username: process.env.SEED_GUEST_USERNAME || 'Gue10067ts',
+        password: process.env.SEED_GUEST_PASSWORD,
+        role: 'GUEST' as const,
+        name: 'Guest',
+      },
+    ];
+
+    for (const account of accounts) {
+      if (!account.username || !account.password) continue;
+      users.push({
+        id: account.id,
+        username: account.username.trim(),
+        passwordHash: await bcrypt.hash(account.password, 12),
+        role: account.role,
+        name: account.name,
+        isActive: true,
+        createdAt: new Date().toISOString(),
+      });
+    }
   })();
   return seedPromise;
 }

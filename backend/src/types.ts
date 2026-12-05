@@ -2,7 +2,7 @@ export type Role = 'ORGANIZER' | 'GUEST';
 
 export interface User {
   id: string;
-  phoneNumber: string;
+  username: string;
   passwordHash: string;
   role: Role;
   name: string;

@@ -2,7 +2,7 @@ export type Role = 'ORGANIZER' | 'GUEST';
 
 export interface User {
   id: string;
-  phoneNumber: string;
+  username: string;
   role: Role;
   name: string;
   isActive: boolean;

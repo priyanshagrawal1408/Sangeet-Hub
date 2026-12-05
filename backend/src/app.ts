@@ -36,7 +36,7 @@ function accessToken(userId: string) {
 }
 function refreshToken() { return crypto.randomBytes(48).toString('hex'); }
 function publicUser(user: typeof users[number]) {
-  return { id: user.id, phoneNumber: user.phoneNumber, role: user.role, name: user.name, isActive: user.isActive };
+  return { id: user.id, username: user.username, role: user.role, name: user.name, isActive: user.isActive };
 }
 function setCsrf(res: Response) {
   const token = crypto.randomBytes(24).toString('hex');
@@ -55,18 +55,18 @@ app.get('/api/csrf', (_req, res) => res.json({ csrfToken: setCsrf(res) }));
 
 app.post('/api/auth/login', async (req, res) => {
   await seedDevUsers();
-  const { phoneNumber, password, rememberDevice, deviceId } = req.body as { phoneNumber?: string; password?: string; rememberDevice?: boolean; deviceId?: string };
-  const key = `${req.ip}:${phoneNumber || ''}`;
+  const { username, password, rememberDevice, deviceId } = req.body as { username?: string; password?: string; rememberDevice?: boolean; deviceId?: string };
+  const normalized = (username || '').trim().toLocaleLowerCase('en-US');
+  const key = `${req.ip}:${normalized}`;
   const attempt = loginAttempts.get(key);
   if (attempt?.until && attempt.until > Date.now()) return res.status(429).json({ error: 'Too many attempts. Try again later.' });
-  const normalized = (phoneNumber || '').replace(/[^\d+]/g, '');
-  const user = users.find((item) => item.phoneNumber === normalized);
+  const user = users.find((item) => item.username.toLocaleLowerCase('en-US') === normalized);
   const valid = user?.isActive && await bcrypt.compare(password || '', user.passwordHash);
   if (!valid) {
     const next = { count: (attempt?.count || 0) + 1, until: 0 };
     if (next.count >= 5) next.until = Date.now() + 15 * 60 * 1000;
     loginAttempts.set(key, next);
-    return res.status(401).json({ error: 'Phone number or password is incorrect.' });
+    return res.status(401).json({ error: 'Username or password is incorrect.' });
   }
   loginAttempts.delete(key);
   const rawRefresh = refreshToken();
@@ -244,11 +244,15 @@ app.delete('/api/organizer/categories/:id', authenticate, organizerOnly, csrf, (
 
 app.get('/api/organizer/guests', authenticate, organizerOnly, (_req, res) => res.json(users.filter((user) => user.role === 'GUEST').map(publicUser)));
 app.post('/api/organizer/guests', authenticate, organizerOnly, csrf, async (req, res) => {
-  const phoneNumber = String(req.body.phoneNumber || '').replace(/[^\d+]/g, '');
+  const username = String(req.body.username || '').trim();
   const password = String(req.body.password || '');
-  if (!phoneNumber || password.length < 8) return res.status(400).json({ error: 'Valid phone and password of at least 8 characters required' });
-  if (users.some((user) => user.phoneNumber === phoneNumber)) return res.status(409).json({ error: 'Phone number already exists' });
-  const user = { id: `guest-${crypto.randomUUID()}`, phoneNumber, passwordHash: await bcrypt.hash(password, 12), role: 'GUEST' as const, name: req.body.name || 'Guest', isActive: true, createdAt: new Date().toISOString() };
+  if (!/^[a-zA-Z0-9._-]{3,32}$/.test(username) || password.length < 8) {
+    return res.status(400).json({ error: 'Username must be 3–32 letters, numbers, dots, underscores or hyphens; password must be at least 8 characters' });
+  }
+  if (users.some((user) => user.username.toLocaleLowerCase('en-US') === username.toLocaleLowerCase('en-US'))) {
+    return res.status(409).json({ error: 'Username already exists' });
+  }
+  const user = { id: `guest-${crypto.randomUUID()}`, username, passwordHash: await bcrypt.hash(password, 12), role: 'GUEST' as const, name: req.body.name || 'Guest', isActive: true, createdAt: new Date().toISOString() };
   users.push(user);
   res.status(201).json(publicUser(user));
 });

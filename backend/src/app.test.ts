@@ -10,8 +10,8 @@ describe('CineNova RBAC', () => {
 
   it('guest token cannot access organizer endpoints', async () => {
     const login = await request(app).post('/api/auth/login').send({
-      phoneNumber: process.env.SEED_GUEST_PHONE || '+15550000002',
-      password: process.env.SEED_GUEST_PASSWORD || 'Guest123!',
+      username: 'gUe10067tS',
+      password: process.env.SEED_GUEST_PASSWORD,
       deviceId: 'jest-device',
     });
     expect(login.status).toBe(200);

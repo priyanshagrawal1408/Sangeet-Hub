@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 export default function LoginPage() {
   const { user, loading, login } = useAuth();
   const navigate = useNavigate();
-  const [phone, setPhone] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
   const [remember, setRemember] = useState(true);
@@ -16,7 +16,7 @@ export default function LoginPage() {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true); setError('');
-    try { await login(phone, password, remember); navigate('/'); }
+    try { await login(username, password, remember); navigate('/'); }
     catch (error: any) { setError(error.response?.data?.error || 'Unable to sign in.'); }
     finally { setBusy(false); }
   }
@@ -31,13 +31,13 @@ export default function LoginPage() {
         <form onSubmit={submit} className="w-full max-w-sm">
           <h2 className="text-3xl font-bold mb-8">Sign in</h2>
           {error && <div role="alert" className="mb-4 rounded-md border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</div>}
-          <label className="block text-sm text-white/70">Phone number
-            <input value={phone} onChange={(event) => setPhone(event.target.value)} required inputMode="tel"
-              placeholder="+1 555..." className="mt-2 mb-5 h-12 w-full rounded-md border border-white/15 bg-white/5 px-4 outline-none focus:border-[#d51f36]" />
+          <label className="block text-sm text-white/70">Username
+            <input value={username} onChange={(event) => setUsername(event.target.value)} required autoComplete="username"
+              placeholder="Enter your username" className="mt-2 mb-5 h-12 w-full rounded-md border border-white/15 bg-white/5 px-4 outline-none focus:border-[#d51f36]" />
           </label>
           <label className="block text-sm text-white/70">Password
             <div className="mt-2 mb-5 flex h-12 rounded-md border border-white/15 bg-white/5 focus-within:border-[#d51f36]">
-              <input value={password} onChange={(event) => setPassword(event.target.value)} required type={visible ? 'text' : 'password'}
+              <input value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" type={visible ? 'text' : 'password'}
                 className="min-w-0 flex-1 bg-transparent px-4 outline-none" />
               <button type="button" onClick={() => setVisible(!visible)} className="px-4 text-xs text-white/60">{visible ? 'Hide' : 'Show'}</button>
             </div>

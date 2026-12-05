@@ -55,7 +55,7 @@ Hosted PostgreSQL options include Neon, Supabase, or Railway.
 
 ## Accounts
 
-Set `SEED_ORGANIZER_PHONE`, `SEED_ORGANIZER_PASSWORD`, `SEED_GUEST_PHONE`, and `SEED_GUEST_PASSWORD` before running `npm run seed`. The seed command creates development-only demo catalog entries and the initial users. No credentials are stored in frontend code.
+Set `SEED_ORGANIZER_USERNAME`, `SEED_ORGANIZER_PASSWORD`, `SEED_GUEST_USERNAME`, and `SEED_GUEST_PASSWORD` before running `npm run seed`. The guest username defaults to `Gue10067ts`, but the guest account is only seeded when its password is supplied through the environment. No passwords are stored in frontend code or committed to the repository. Usernames are matched case-insensitively.
 
 ## Environment
 
@@ -71,7 +71,7 @@ The default adapter writes uploads to `backend/uploads/` and serves files at `/a
 - HttpOnly refresh cookies with server-side session revocation
 - Refresh rotation and reuse detection
 - CSRF double-submit/custom-header protection
-- IP and phone login rate limits
+- IP and username login rate limits
 - Organizer-only APIs protected independently of frontend routes
 - Helmet, CORS allowlist, Zod-ready validation patterns, bcrypt password hashing
 
@@ -93,6 +93,7 @@ npm run build
 - Media: Cloudflare R2 or Supabase Storage.
 - Production cookies require HTTPS, `Secure`, `HttpOnly`, and an appropriate `SameSite` setting.
 - Set `CORS_ORIGIN` to the exact frontend origin and `COOKIE_DOMAIN` to the production parent domain.
+- On Vercel, add both seed usernames and passwords in the backend project's Environment Variables, then redeploy. Set passwords privately in Vercel's dashboard; do not commit them or paste them into shell commands.
 
 ## Completed feature checklist
 
