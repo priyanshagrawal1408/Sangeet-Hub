@@ -9,6 +9,7 @@ import crypto from 'crypto';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import os from 'os';
 import { authenticate, AuthRequest, csrf, organizerOnly } from './middleware';
 import { categories, loginAttempts, movies, myList, seedDevUsers, sessions, users, watchHistory } from './store';
 import { Movie } from './types';
@@ -21,7 +22,9 @@ app.use(express.json({ limit: '2mb' }));
 app.use(cookieParser());
 seedDevUsers();
 
-const uploadDir = path.resolve(process.env.LOCAL_UPLOAD_DIR || path.join(process.cwd(), 'uploads'));
+const uploadDir = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'cinenova-uploads')
+  : path.resolve(process.env.LOCAL_UPLOAD_DIR || path.join(process.cwd(), 'uploads'));
 fs.mkdirSync(uploadDir, { recursive: true });
 const upload = multer({
   dest: uploadDir,
