@@ -62,4 +62,34 @@ describe('CineNova RBAC', () => {
       .set('Cookie', cookie);
     expect(deleted.status).toBe(200);
   });
+
+  it('uploads media to a stable API URL and deletes it with its movie', async () => {
+    const organizer = await request(app).post('/api/auth/login').send({ username: 'ORGANIZER_TEST' });
+    const csrf = await request(app).get('/api/csrf');
+    const cookie = csrf.headers['set-cookie'][0].split(';')[0];
+    const headers = {
+      Authorization: `Bearer ${organizer.body.accessToken}`,
+      'X-CSRF-Token': csrf.body.csrfToken,
+      Cookie: cookie,
+    };
+    const upload = await request(app)
+      .post('/api/uploads')
+      .set(headers)
+      .attach('files', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), 'poster.png');
+    expect(upload.status).toBe(200);
+    expect(upload.body[0].url).toMatch(/^http:\/\/localhost:\d+\/api\/storage\//);
+
+    const created = await request(app)
+      .post('/api/organizer/movies')
+      .set(headers)
+      .send({ title: 'Upload regression', posterUrl: upload.body[0].url });
+    expect(created.status).toBe(201);
+
+    const deleted = await request(app)
+      .delete(`/api/organizer/movies/${created.body.id}`)
+      .set(headers);
+    expect(deleted.status).toBe(200);
+    const media = await request(app).get(new URL(upload.body[0].url).pathname);
+    expect(media.status).toBe(404);
+  });
 });

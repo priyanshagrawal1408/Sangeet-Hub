@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import express, { Request, Response } from 'express';
+import express, { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
@@ -9,9 +9,11 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
+import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
 import { authenticate, AuthRequest, csrf, organizerOnly } from './middleware';
 import { categories, loginAttempts, movies, myList, seedDevUsers, sessions, users, watchHistory } from './store';
 import { Movie } from './types';
+import { deleteBlobMedia, persistCatalog, refreshCatalog } from './catalogStorage';
 
 export const app = express();
 const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173').split(',').map((s) => s.trim());
@@ -20,6 +22,14 @@ app.use(cors({ origin: (origin, cb) => cb(null, !origin || allowedOrigins.includ
 app.use(express.json({ limit: '2mb' }));
 app.use(cookieParser());
 seedDevUsers();
+app.use(async (_req, _res, next) => {
+  try {
+    _res.locals.catalogEtag = await refreshCatalog();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 const uploadDir = process.env.VERCEL
   ? path.join(os.tmpdir(), 'cinenova-uploads')
@@ -47,6 +57,21 @@ function slugify(value: string) {
 }
 function param(value: string | string[]) {
   return Array.isArray(value) ? value[0] : value;
+}
+function deleteLocalMedia(urls: Array<string | undefined>) {
+  for (const mediaUrl of urls) {
+    if (!mediaUrl) continue;
+    let pathname: string;
+    try {
+      pathname = new URL(mediaUrl, 'http://localhost').pathname;
+    } catch {
+      continue;
+    }
+    const storagePrefix = '/api/storage/';
+    if (!pathname.startsWith(storagePrefix)) continue;
+    const file = path.join(uploadDir, path.basename(pathname.slice(storagePrefix.length)));
+    if (fs.existsSync(file)) fs.unlinkSync(file);
+  }
 }
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
@@ -184,7 +209,7 @@ app.get('/api/organizer/stats', authenticate, organizerOnly, (_req, res) => res.
   published: movies.filter((movie) => movie.published).length,
 }));
 app.get('/api/organizer/movies', authenticate, organizerOnly, (_req, res) => res.json(movies));
-app.post('/api/organizer/movies', authenticate, organizerOnly, csrf, (req, res) => {
+app.post('/api/organizer/movies', authenticate, organizerOnly, csrf, async (req, res) => {
   const body = req.body as Partial<Movie>;
   const movie: Movie = {
     id: `movie-${crypto.randomUUID()}`, title: body.title || 'Untitled', slug: slugify(body.title || 'untitled'),
@@ -196,51 +221,52 @@ app.post('/api/organizer/movies', authenticate, organizerOnly, csrf, (req, res) 
     subtitleUrl: body.subtitleUrl, isFeatured: Boolean(body.isFeatured), featuredOrder: Number(body.featuredOrder || 0),
     published: Boolean(body.published), createdAt: new Date().toISOString(),
   };
+  res.locals.catalogEtag = await persistCatalog([movie, ...movies], categories, res.locals.catalogEtag);
   movies.unshift(movie);
   res.status(201).json(movie);
 });
-app.put('/api/organizer/movies/:id', authenticate, organizerOnly, csrf, (req, res) => {
+app.put('/api/organizer/movies/:id', authenticate, organizerOnly, csrf, async (req, res) => {
   const index = movies.findIndex((movie) => movie.id === param(req.params.id));
   if (index < 0) return res.status(404).json({ error: 'Movie not found' });
-  movies[index] = { ...movies[index], ...req.body, slug: slugify(req.body.title || movies[index].title) };
+  const updated = { ...movies[index], ...req.body, slug: slugify(req.body.title || movies[index].title) };
+  const nextMovies = [...movies];
+  nextMovies[index] = updated;
+  res.locals.catalogEtag = await persistCatalog(nextMovies, categories, res.locals.catalogEtag);
+  movies[index] = updated;
   res.json(movies[index]);
 });
-app.delete('/api/organizer/movies/:id', authenticate, organizerOnly, csrf, (req, res) => {
+app.delete('/api/organizer/movies/:id', authenticate, organizerOnly, csrf, async (req, res) => {
   const index = movies.findIndex((movie) => movie.id === param(req.params.id));
   if (index < 0) return res.status(404).json({ error: 'Movie not found' });
-  const [movie] = movies.splice(index, 1);
-  for (const mediaUrl of [movie.posterUrl, movie.thumbnailUrl, movie.bannerUrl, movie.trailerUrl, movie.fullMovieUrl, movie.subtitleUrl]) {
-    if (!mediaUrl?.startsWith('/api/storage/')) continue;
-    let pathname: string;
-    try {
-      pathname = new URL(mediaUrl, 'http://localhost').pathname;
-    } catch {
-      continue;
-    }
-    const storagePrefix = '/api/storage/';
-    if (!pathname.startsWith(storagePrefix)) continue;
-    const filePath = path.join(uploadDir, path.basename(pathname.slice(storagePrefix.length)));
-    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-  }
+  const movie = movies[index];
+  const mediaUrls = [movie.posterUrl, movie.thumbnailUrl, movie.bannerUrl, movie.trailerUrl, movie.fullMovieUrl, movie.subtitleUrl];
+  const nextMovies = movies.filter((item) => item.id !== movie.id);
+  res.locals.catalogEtag = await persistCatalog(nextMovies, categories, res.locals.catalogEtag);
+  movies.splice(index, 1);
+  await deleteBlobMedia(mediaUrls);
+  deleteLocalMedia(mediaUrls);
   res.json({ ok: true });
 });
-app.post('/api/organizer/featured/:id', authenticate, organizerOnly, csrf, (req, res) => {
+app.post('/api/organizer/featured/:id', authenticate, organizerOnly, csrf, async (req, res) => {
   const movie = movies.find((item) => item.id === param(req.params.id));
   if (!movie) return res.status(404).json({ error: 'Movie not found' });
-  movie.isFeatured = Boolean(req.body.featured);
-  res.json(movie);
+  const updated = { ...movie, isFeatured: Boolean(req.body.featured) };
+  res.locals.catalogEtag = await persistCatalog(movies.map((item) => item.id === movie.id ? updated : item), categories, res.locals.catalogEtag);
+  Object.assign(movie, updated);
+  res.json(updated);
 });
 
 app.get('/api/organizer/categories', authenticate, organizerOnly, (_req, res) => res.json(categories));
-app.post('/api/organizer/categories', authenticate, organizerOnly, csrf, (req, res) => {
+app.post('/api/organizer/categories', authenticate, organizerOnly, csrf, async (req, res) => {
   const name = String(req.body.name || '').trim();
   if (!name) return res.status(400).json({ error: 'Name is required' });
   if (categories.some((category) => category.name.toLowerCase() === name.toLowerCase())) return res.status(409).json({ error: 'Category exists' });
   const category = { id: `cat-${crypto.randomUUID()}`, name, slug: slugify(name) };
+  res.locals.catalogEtag = await persistCatalog(movies, [...categories, category], res.locals.catalogEtag);
   categories.push(category);
   res.status(201).json(category);
 });
-app.delete('/api/organizer/categories/:id', authenticate, organizerOnly, csrf, (req, res) => {
+app.delete('/api/organizer/categories/:id', authenticate, organizerOnly, csrf, async (req, res) => {
   const id = param(req.params.id);
   const inUse = movies.some((movie) => movie.categories.some((name) => {
     const category = categories.find((item) => item.id === id);
@@ -249,6 +275,7 @@ app.delete('/api/organizer/categories/:id', authenticate, organizerOnly, csrf, (
   if (inUse) return res.status(409).json({ error: 'Category is in use' });
   const index = categories.findIndex((category) => category.id === id);
   if (index < 0) return res.status(404).json({ error: 'Category not found' });
+  res.locals.catalogEtag = await persistCatalog(movies, categories.filter((category) => category.id !== id), res.locals.catalogEtag);
   categories.splice(index, 1);
   res.json({ ok: true });
 });
@@ -274,7 +301,46 @@ app.put('/api/organizer/guests/:id', authenticate, organizerOnly, csrf, async (r
   res.json(publicUser(user));
 });
 
-app.post('/api/uploads', authenticate, organizerOnly, csrf, upload.array('files', 10), (req, res) => {
+const uploadContentTypes: Record<string, string> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime',
+  '.m3u8': 'application/vnd.apple.mpegurl',
+  '.vtt': 'text/vtt',
+};
+
+app.post('/api/uploads', authenticate, organizerOnly, (req, res, next) => {
+  if (process.env.VERCEL) {
+    void handleUpload({
+      request: req,
+      body: req.body as HandleUploadBody,
+      onBeforeGenerateToken: async (pathname) => {
+        const extension = path.extname(pathname).toLowerCase();
+        const contentType = uploadContentTypes[extension];
+        if (!pathname.startsWith('uploads/') || pathname.includes('..') || !contentType) {
+          throw new Error('Unsupported file type');
+        }
+        return {
+          allowedContentTypes: [contentType],
+          maximumSizeInBytes: Number(process.env.MAX_UPLOAD_BYTES || 5 * 1024 ** 3),
+          addRandomSuffix: true,
+        };
+      },
+    }).then((result) => res.json(result)).catch(next);
+    return;
+  }
+  csrf(req, res, () => {
+    upload.array('files', 10)(req, res, (error) => {
+      if (error) return next(error);
+      next();
+    });
+  });
+}, (req, res) => {
+  if (process.env.VERCEL) return res.status(400).json({ error: 'Expected a direct-upload request' });
   const files = ((req as any).files as Express.Multer.File[]) || [];
   const allowedExtensions = /\.(mp4|webm|mov|m3u8|jpg|jpeg|png|webp|vtt)$/i;
   const valid: Express.Multer.File[] = [];
@@ -298,7 +364,8 @@ app.post('/api/uploads', authenticate, organizerOnly, csrf, upload.array('files'
     valid.push(file);
   }
   if (valid.length !== files.length) return res.status(400).json({ error: 'Unsupported or invalid file content' });
-  res.json(valid.map((file) => ({ key: file.filename, url: `/api/storage/${file.filename}`, originalName: file.originalname })));
+  const baseUrl = process.env.PUBLIC_STORAGE_BASE_URL || `http://localhost:${process.env.PORT || 4000}/api/storage`;
+  res.json(valid.map((file) => ({ key: file.filename, url: `${baseUrl.replace(/\/$/, '')}/${file.filename}`, originalName: file.originalname })));
 });
 app.get('/api/storage/:key', (req, res) => {
   const key = path.basename(param(req.params.key));
@@ -319,4 +386,10 @@ app.get('/api/storage/:key', (req, res) => {
   }
   res.setHeader('Content-Length', stat.size);
   fs.createReadStream(file).pipe(res);
+});
+
+app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  console.error('API request failed', error);
+  const message = error instanceof Error ? error.message : 'Unexpected server error';
+  res.status(500).json({ error: message });
 });

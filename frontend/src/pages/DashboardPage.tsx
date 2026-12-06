@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import axios from 'axios';
+import { upload as uploadToBlob } from '@vercel/blob/client';
 import { api } from '../services/api';
 import type { Movie } from '../types';
 import BrandWordmark from '../components/BrandWordmark';
@@ -64,8 +66,8 @@ function MovieAdmin() {
   const qc = useQueryClient();
   const [message,setMessage] = useState('');
   const {data=[]}=useQuery<Movie[]>({queryKey:['admin-movies'],queryFn:async()=> (await api.get('/api/organizer/movies')).data});
-  async function remove(id:string) { if (!confirm('Delete this movie and its uploaded media? This cannot be undone.')) return; try { await api.delete(`/api/organizer/movies/${id}`); setMessage('Movie and its uploaded media were deleted.'); qc.invalidateQueries({queryKey:['admin-movies']}); qc.invalidateQueries({queryKey:['movies']}); } catch(error:any) { setMessage(error.response?.data?.error || 'Could not delete the video.'); } }
-  async function feature(movie:Movie) { try { await api.post(`/api/organizer/featured/${movie.id}`,{featured:!movie.isFeatured}); qc.invalidateQueries({queryKey:['admin-movies']}); } catch(error:any) { setMessage(error.response?.data?.error || 'Could not update featured status.'); } }
+  async function remove(id:string) { if (!confirm('Delete this movie and its uploaded media? This cannot be undone.')) return; try { await api.delete(`/api/organizer/movies/${id}`); setMessage('Movie and its uploaded media were deleted.'); qc.invalidateQueries({queryKey:['admin-movies']}); qc.invalidateQueries({queryKey:['movies']}); qc.invalidateQueries({queryKey:['movie']}); qc.invalidateQueries({queryKey:['featured']}); qc.invalidateQueries({queryKey:['browse']}); qc.invalidateQueries({queryKey:['search']}); qc.invalidateQueries({queryKey:['stats']}); } catch(error:any) { setMessage(error.response?.data?.error || 'Could not delete the video.'); } }
+  async function feature(movie:Movie) { try { await api.post(`/api/organizer/featured/${movie.id}`,{featured:!movie.isFeatured}); qc.invalidateQueries({queryKey:['admin-movies']}); qc.invalidateQueries({queryKey:['featured']}); } catch(error:any) { setMessage(error.response?.data?.error || 'Could not update featured status.'); } }
   return <><h1 className="text-3xl font-black mb-6">Manage Videos</h1><div className="mb-4"><Link to="/dashboard/upload" className="inline-block rounded-md bg-[#c91d33] px-4 py-2 font-bold">Upload a video</Link></div>{message&&<p role="status" className="mb-4 text-sm text-white/70">{message}</p>}<div className="overflow-x-auto rounded-lg border border-white/10"><table className="w-full text-sm"><thead className="bg-white/5 text-white/50"><tr><th className="p-3 text-left">Title</th><th>Year</th><th>Status</th><th>Featured</th><th>Actions</th></tr></thead><tbody>{data.map((movie)=><tr key={movie.id} className="border-t border-white/10"><td className="p-3 flex items-center gap-3"><img src={movie.posterUrl} className="w-10 h-14 object-cover rounded" alt="" />{movie.title}</td><td>{movie.releaseYear}</td><td>{movie.published?'Published':'Draft'}</td><td><button onClick={()=>feature(movie)} className={movie.isFeatured?'text-[#d51f36]':'text-white/40'}>{movie.isFeatured?'Yes':'No'}</button></td><td className="text-right pr-3"><button onClick={()=>remove(movie.id)} className="rounded border border-red-500/30 px-3 py-2 text-red-300">Delete video</button></td></tr>)}</tbody></table></div></>;
 }
 
@@ -75,12 +77,37 @@ function MovieUpload() {
   const [progress,setProgress]=useState(0);
   const [message,setMessage]=useState('');
   async function uploadField(field:string,file:File) {
-    const data=new FormData(); data.append('files',file);
+    setMessage('');
     try {
-      const response=await api.post('/api/uploads',data,{onUploadProgress:(event)=>setProgress(Math.round((event.loaded/(event.total||1))*100))});
-      setForm((old)=>({...old,[field]:response.data[0].url}));
+      if (import.meta.env.PROD) {
+        const authorization = api.defaults.headers.common.Authorization;
+        const mimeType = file.type || ({
+          jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',
+          mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',m3u8:'application/vnd.apple.mpegurl',vtt:'text/vtt',
+        } as Record<string,string>)[file.name.split('.').pop()?.toLowerCase() || ''];
+        const blob = await uploadToBlob(
+          `uploads/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`,
+          file,
+          {
+            access:'public',
+            handleUploadUrl:new URL('/api/uploads',api.defaults.baseURL).toString(),
+            multipart:true,
+            contentType:mimeType,
+            headers:typeof authorization==='string'?{Authorization:authorization}:{},
+            onUploadProgress:({percentage})=>setProgress(Math.round(percentage)),
+          },
+        );
+        setForm((old)=>({...old,[field]:blob.url}));
+      } else {
+        const data=new FormData(); data.append('files',file);
+        const response=await api.post('/api/uploads',data,{onUploadProgress:(event)=>setProgress(Math.round((event.loaded/(event.total||1))*100))});
+        setForm((old)=>({...old,[field]:response.data[0].url}));
+      }
       setProgress(0);
-    } catch { setMessage('Upload failed.'); }
+    } catch (error) {
+      setProgress(0);
+      setMessage(axios.isAxiosError(error) ? error.response?.data?.error || error.message : error instanceof Error ? error.message : 'Upload failed.');
+    }
   }
   async function create(event:React.FormEvent) {
     event.preventDefault();
@@ -88,7 +115,14 @@ function MovieUpload() {
       await api.post('/api/organizer/movies',{...form,releaseYear:Number(form.releaseYear),duration:Number(form.duration),cast:form.cast.split(',').map((v)=>v.trim()).filter(Boolean),categories:form.categories.split(',').map((v)=>v.trim()).filter(Boolean)});
       setMessage('Movie published to the library.');
       qc.invalidateQueries({queryKey:['admin-movies']});
-    } catch { setMessage('Could not create movie.'); }
+      qc.invalidateQueries({queryKey:['movies']});
+      qc.invalidateQueries({queryKey:['featured']});
+      qc.invalidateQueries({queryKey:['browse']});
+      qc.invalidateQueries({queryKey:['search']});
+      qc.invalidateQueries({queryKey:['stats']});
+    } catch (error) {
+      setMessage(axios.isAxiosError(error) ? error.response?.data?.error || error.message : error instanceof Error ? error.message : 'Could not create movie.');
+    }
   }
   const update=(field:string,value:any)=>setForm((old)=>({...old,[field]:value}));
   return <><h1 className="text-3xl font-black mb-6">Upload Movie</h1><div className="grid lg:grid-cols-[1fr_380px] gap-6"><form onSubmit={create} className="grid md:grid-cols-2 gap-4">

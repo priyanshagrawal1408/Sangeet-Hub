@@ -63,7 +63,9 @@ Backend variables are documented in `backend/.env.example`; frontend variables a
 
 ## Storage
 
-The default adapter writes uploads to `backend/uploads/` and serves files at `/api/storage/:key`, including HTTP Range responses for seeking. Replace it with R2 or Supabase by setting `STORAGE_PROVIDER`, bucket, endpoint, credentials, and public base URL. The storage abstraction is designed for signed or direct media delivery in production.
+Local development writes uploads to `backend/uploads/` and serves files at `/api/storage/:key`, including HTTP Range responses for seeking. The production backend uses the connected Vercel Blob store for persistent media. The browser uploads media directly to Blob, avoiding Vercel Functions' request-size limit; the backend returns durable Blob URLs and deletes those objects when their movie is deleted.
+
+The production movie/category catalog is stored as a JSON snapshot in the same Blob store and is reloaded from storage before API requests, so catalog changes survive serverless cold starts. Blob storage is public: uploaded media and catalog metadata can be accessed by URL. Vercel Blob usage may incur charges according to the account plan and traffic. For high-concurrency editing or private media, use a transactional database and private object storage.
 
 ## Security
 
@@ -87,13 +89,11 @@ npm run build
 
 ## Deployment
 
-- Frontend: Vercel or Netlify; set `VITE_API_URL`.
-- Backend: Render, Railway, or a VPS; set all backend environment variables.
-- Database: managed PostgreSQL.
-- Media: Cloudflare R2 or Supabase Storage.
+- Frontend and backend are deployed as separate Vercel projects; set frontend `VITE_API_URL` to the backend origin and backend `CORS_ORIGIN` to the exact frontend origin.
+- Connect a Vercel Blob store to the backend project for `BLOB_READ_WRITE_TOKEN`. The production media upload and catalog persistence depend on this variable.
+- Set the organizer username in the backend project's Environment Variables, then redeploy after changing environment variables.
 - Production cookies require HTTPS, `Secure`, `HttpOnly`, and an appropriate `SameSite` setting.
-- Set `CORS_ORIGIN` to the exact frontend origin and `COOKIE_DOMAIN` to the production parent domain.
-- On Vercel, set seed usernames in the backend project's Environment Variables, then redeploy. Username-only access is not suitable for protecting a private organizer dashboard.
+- Username-only access is not suitable for protecting a private organizer dashboard; anyone who knows the organizer username can administer content.
 
 ## Completed feature checklist
 
@@ -111,9 +111,8 @@ npm run build
 
 ## Known limitations and pending external items
 
-- Cloud R2/Supabase adapters and real HLS transcoding require provider credentials.
-- Production database persistence should use Prisma migration with a real `DATABASE_URL`.
-- Vercel's serverless local `/tmp` storage and the current in-memory movie catalog are temporary; add persistent PostgreSQL and object storage before relying on uploaded media or catalog edits between invocations.
+- The Vercel Blob catalog snapshot is persistent but not a substitute for transactional PostgreSQL under concurrent organizer edits; a managed database is recommended as usage grows.
+- Real HLS transcoding requires a separate media-processing service.
 - Demo videos and images are externally hosted development examples, not licensed final catalog content.
 - Password reset UI for organizers can be completed through the Settings API; guest password reset is supported through the guest update API.
 - A production domain and HTTPS certificate are required for Secure cookies.

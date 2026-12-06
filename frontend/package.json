@@ -12,6 +12,7 @@
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.5",
+    "@vercel/blob": "^2.9.0",
     "axios": "^1.22.0",
     "framer-motion": "^15.0.1",
     "hls.js": "^1.7.4",
