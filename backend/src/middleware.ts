@@ -28,6 +28,7 @@ export function organizerOnly(req: AuthRequest, res: Response, next: NextFunctio
 
 export function csrf(req: Request, res: Response, next: NextFunction) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  if ((req as AuthRequest).user) return next();
   if (!req.cookies?.csrf || req.headers['x-csrf-token'] !== req.cookies.csrf) {
     return res.status(403).json({ error: 'Invalid CSRF token' });
   }

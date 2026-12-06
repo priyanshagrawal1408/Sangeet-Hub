@@ -40,6 +40,16 @@ describe('CineNova RBAC', () => {
     expect(stats.status).toBe(200);
   });
 
+  it('accepts organizer mutations authenticated with a bearer token without a CSRF cookie', async () => {
+    const organizer = await request(app).post('/api/auth/login').send({ username: 'ORGANIZER_TEST' });
+    const created = await request(app)
+      .post('/api/organizer/movies')
+      .set('Authorization', `Bearer ${organizer.body.accessToken}`)
+      .send({ title: 'Bearer-authenticated upload' });
+
+    expect(created.status).toBe(201);
+  });
+
   it('rejects unknown usernames', async () => {
     const response = await request(app).post('/api/auth/login').send({ username: 'not-configured' });
     expect(response.status).toBe(401);
