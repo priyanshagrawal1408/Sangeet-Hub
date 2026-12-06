@@ -208,7 +208,20 @@ app.put('/api/organizer/movies/:id', authenticate, organizerOnly, csrf, (req, re
 app.delete('/api/organizer/movies/:id', authenticate, organizerOnly, csrf, (req, res) => {
   const index = movies.findIndex((movie) => movie.id === param(req.params.id));
   if (index < 0) return res.status(404).json({ error: 'Movie not found' });
-  movies.splice(index, 1);
+  const [movie] = movies.splice(index, 1);
+  for (const mediaUrl of [movie.posterUrl, movie.thumbnailUrl, movie.bannerUrl, movie.trailerUrl, movie.fullMovieUrl, movie.subtitleUrl]) {
+    if (!mediaUrl?.startsWith('/api/storage/')) continue;
+    let pathname: string;
+    try {
+      pathname = new URL(mediaUrl, 'http://localhost').pathname;
+    } catch {
+      continue;
+    }
+    const storagePrefix = '/api/storage/';
+    if (!pathname.startsWith(storagePrefix)) continue;
+    const filePath = path.join(uploadDir, path.basename(pathname.slice(storagePrefix.length)));
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+  }
   res.json({ ok: true });
 });
 app.post('/api/organizer/featured/:id', authenticate, organizerOnly, csrf, (req, res) => {

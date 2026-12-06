@@ -44,4 +44,22 @@ describe('CineNova RBAC', () => {
     const response = await request(app).post('/api/auth/login').send({ username: 'not-configured' });
     expect(response.status).toBe(401);
   });
+
+  it('only lets organizer delete a video', async () => {
+    const guest = await request(app).post('/api/auth/login').send({ username: 'Gue10067ts' });
+    const forbidden = await request(app)
+      .delete('/api/organizer/movies/movie-3')
+      .set('Authorization', `Bearer ${guest.body.accessToken}`);
+    expect(forbidden.status).toBe(403);
+
+    const organizer = await request(app).post('/api/auth/login').send({ username: 'ORGANIZER_TEST' });
+    const csrf = await request(app).get('/api/csrf');
+    const cookie = csrf.headers['set-cookie'][0].split(';')[0];
+    const deleted = await request(app)
+      .delete('/api/organizer/movies/movie-3')
+      .set('Authorization', `Bearer ${organizer.body.accessToken}`)
+      .set('X-CSRF-Token', csrf.body.csrfToken)
+      .set('Cookie', cookie);
+    expect(deleted.status).toBe(200);
+  });
 });

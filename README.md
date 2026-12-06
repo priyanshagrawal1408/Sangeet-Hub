@@ -113,6 +113,7 @@ npm run build
 
 - Cloud R2/Supabase adapters and real HLS transcoding require provider credentials.
 - Production database persistence should use Prisma migration with a real `DATABASE_URL`.
+- Vercel's serverless local `/tmp` storage and the current in-memory movie catalog are temporary; add persistent PostgreSQL and object storage before relying on uploaded media or catalog edits between invocations.
 - Demo videos and images are externally hosted development examples, not licensed final catalog content.
 - Password reset UI for organizers can be completed through the Settings API; guest password reset is supported through the guest update API.
 - A production domain and HTTPS certificate are required for Secure cookies.

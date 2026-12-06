@@ -34,11 +34,11 @@ export default function Navbar() {
           <Link to="/movies" onClick={() => setOpen(false)}>Movies</Link>
           <Link to="/recent" onClick={() => setOpen(false)}>Recently Added</Link>
           <Link to="/my-list" onClick={() => setOpen(false)}>My List</Link>
+          {user?.role === 'ORGANIZER' && <Link to="/dashboard" onClick={() => setOpen(false)}>Organizer Dashboard</Link>}
         </div>
         <form onSubmit={submit} className="hidden sm:flex ml-auto items-center border border-white/20 rounded-full px-3 h-9 bg-black/20">
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search  /" className="w-24 md:w-44 bg-transparent outline-none text-sm" />
         </form>
-        {user?.role === 'ORGANIZER' && <Link to="/dashboard" className="hidden lg:block text-sm">Dashboard</Link>}
         <button onClick={signOut} className="text-sm text-white/80 hover:text-white">Logout</button>
       </nav>
     </header>
