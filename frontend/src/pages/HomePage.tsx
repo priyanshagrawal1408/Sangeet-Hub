@@ -22,7 +22,7 @@ export default function HomePage() {
   }, [consumeLoginAnimation]);
   useEffect(() => {
     if (!showWelcome) return;
-    const timer = window.setTimeout(() => setShowWelcome(false), 2100);
+    const timer = window.setTimeout(() => setShowWelcome(false), 2900);
     return () => window.clearTimeout(timer);
   }, [showWelcome]);
   const hero = featured[0] || all[0];
@@ -66,17 +66,77 @@ function WelcomeAnimation({ visible }: { visible: boolean }) {
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.35 }}
-        className="fixed inset-0 z-[100] grid place-items-center bg-[#08090b]/95 backdrop-blur-sm"
+        className="fixed inset-0 z-[100] grid place-items-center overflow-hidden bg-[#08090b] backdrop-blur-sm"
       >
         <motion.div
-          initial={{ opacity: 0, scale: 0.45, y: 36, letterSpacing: '-0.08em' }}
-          animate={{ opacity: 1, scale: 1, y: 0, letterSpacing: '-0.04em' }}
-          exit={{ opacity: 0, scale: 1.12, y: -16 }}
-          transition={{ type: 'spring', stiffness: 150, damping: 15 }}
-          className="text-6xl font-black sm:text-8xl md:text-9xl"
-        >
-          <BrandWordmark />
-        </motion.div>
+          aria-hidden="true"
+          initial={{ opacity: 0, scale: 0.82 }}
+          animate={{ opacity: [0, 1, 1, 0], scale: [0.82, 1, 1.04, 1.1] }}
+          transition={{ duration: 2.55, times: [0, 0.18, 0.72, 1], ease: 'easeInOut' }}
+          className="pointer-events-none absolute inset-0"
+          style={{ background: 'radial-gradient(ellipse at center, rgba(160, 12, 31, .3), transparent 58%)' }}
+        />
+        <div className="relative flex flex-col items-center">
+          <motion.svg
+            viewBox="0 0 360 280"
+            role="presentation"
+            className="h-52 w-64 overflow-visible sm:h-64 sm:w-80"
+            initial={{ scale: 0.86 }}
+            animate={{ scale: [0.86, 1, 1.035], y: [12, 0, -4] }}
+            transition={{ duration: 1.7, times: [0, 0.7, 1], ease: 'easeOut' }}
+          >
+            <defs>
+              <linearGradient id="wedflix-w-stroke" x1="0" x2="1" y1="0" y2="1">
+                <stop offset="0%" stopColor="#ff5363" />
+                <stop offset="48%" stopColor="#d51f36" />
+                <stop offset="100%" stopColor="#791020" />
+              </linearGradient>
+            </defs>
+            <motion.path
+              d="M22 22 L95 253 L180 104 L265 253 L338 22"
+              fill="none"
+              stroke="#e21d3c"
+              strokeWidth="42"
+              strokeLinecap="square"
+              strokeLinejoin="miter"
+              opacity=".3"
+              style={{ filter: 'blur(16px)' }}
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 1.35, ease: 'easeInOut' }}
+            />
+            <motion.path
+              d="M22 22 L95 253 L180 104 L265 253 L338 22"
+              fill="none"
+              stroke="url(#wedflix-w-stroke)"
+              strokeWidth="25"
+              strokeLinecap="square"
+              strokeLinejoin="miter"
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 1.35, ease: 'easeInOut' }}
+            />
+            <motion.path
+              d="M22 22 L95 253 L180 104 L265 253 L338 22"
+              fill="none"
+              stroke="#ffe0e4"
+              strokeWidth="2"
+              strokeLinecap="square"
+              strokeLinejoin="miter"
+              initial={{ pathLength: 0, opacity: 0 }}
+              animate={{ pathLength: 1, opacity: [0, 0.75, 0.2] }}
+              transition={{ pathLength: { duration: 1.35, ease: 'easeInOut' }, opacity: { duration: 1.7 } }}
+            />
+          </motion.svg>
+          <motion.div
+            initial={{ opacity: 0, y: 24, scale: 0.86, letterSpacing: '-0.08em' }}
+            animate={{ opacity: [0, 0, 1, 1], y: [24, 24, 0, -2], scale: [0.86, 0.86, 1, 1.04], letterSpacing: ['-0.08em', '-0.08em', '-0.035em', '-0.035em'] }}
+            transition={{ duration: 2.6, times: [0, 0.36, 0.68, 1], ease: 'easeOut' }}
+            className="text-5xl font-black sm:text-7xl md:text-8xl"
+          >
+            <BrandWordmark />
+          </motion.div>
+        </div>
       </motion.div>}
     </AnimatePresence>
   );
