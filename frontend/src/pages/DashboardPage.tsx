@@ -3,6 +3,7 @@ import { Link, Route, Routes } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../services/api';
 import type { Movie } from '../types';
+import BrandWordmark from '../components/BrandWordmark';
 
 const nav = [
   ['Overview',''], ['Movies','movies'], ['Upload Movie','upload'], ['Categories','categories'], ['Guests','guests'], ['Settings','settings'],
@@ -12,7 +13,7 @@ export default function DashboardPage() {
   return (
     <main className="min-h-screen pt-16 flex bg-[#0d0f12]">
       <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-white/10 p-5">
-        <div className="font-black text-[#d51f36] mb-8">SANGEET HUB ADMIN</div>
+        <div className="mb-8 font-black"><BrandWordmark /> <span className="text-white/60">ADMIN</span></div>
         {nav.map(([label, path]) => <Link key={path} to={`/dashboard/${path}`} className="px-3 py-3 rounded-md text-sm text-white/70 hover:bg-white/5 hover:text-white">{label}</Link>)}
       </aside>
       <div className="flex-1 p-4 md:p-8 overflow-hidden">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import BrandWordmark from './BrandWordmark';
 
 export default function Navbar() {
   const [solid, setSolid] = useState(false);
@@ -27,7 +28,7 @@ export default function Navbar() {
   return (
     <header className={`fixed z-40 top-0 w-full transition-colors ${solid ? 'bg-[#08090b]/95 shadow-lg' : 'bg-gradient-to-b from-black/80 to-transparent'}`}>
       <nav className="h-16 px-4 md:px-10 flex items-center gap-5">
-        <Link to="/" className="text-xl font-black tracking-tight text-[#d51f36] shrink-0">SANGEET <span className="text-white">HUB</span></Link>
+        <Link to="/" aria-label="WedFlix home" className="text-xl font-black tracking-tight shrink-0"><BrandWordmark /></Link>
         <button className="md:hidden ml-auto" onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
         <div className={`${open ? 'flex' : 'hidden'} md:flex absolute md:static top-16 left-0 right-0 md:ml-4 flex-col md:flex-row gap-4 p-5 md:p-0 bg-[#08090b] md:bg-transparent text-sm font-medium`}>
           <Link to="/" onClick={() => setOpen(false)}>Home</Link>

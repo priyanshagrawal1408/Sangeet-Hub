@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, setAccessToken, setCsrfToken } from '../services/api';
 import type { User } from '../types';
 
@@ -7,6 +7,7 @@ interface AuthValue {
   loading: boolean;
   login: (username: string, rememberDevice: boolean) => Promise<void>;
   logout: () => Promise<void>;
+  consumeLoginAnimation: () => boolean;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -22,6 +23,7 @@ function deviceId() {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const loginAnimationPending = useRef(false);
 
   useEffect(() => {
     api.post('/api/auth/refresh').then((response) => {
@@ -40,6 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAccessToken(response.data.accessToken);
     setCsrfToken(response.data.csrfToken);
     setUser(response.data.user);
+    loginAnimationPending.current = true;
   }
   async function logout() {
     await api.post('/api/auth/logout').catch(() => undefined);
@@ -47,7 +50,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCsrfToken(null);
     setUser(null);
   }
-  return <AuthContext.Provider value={{ user, loading, login, logout }}>{children}</AuthContext.Provider>;
+  const consumeLoginAnimation = useCallback(() => {
+    const pending = loginAnimationPending.current;
+    loginAnimationPending.current = false;
+    return pending;
+  }, []);
+
+  return <AuthContext.Provider value={{ user, loading, login, logout, consumeLoginAnimation }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

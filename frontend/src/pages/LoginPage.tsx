@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import BrandWordmark from '../components/BrandWordmark';
 
 export default function LoginPage() {
   const { user, loading, login } = useAuth();
@@ -21,9 +22,9 @@ export default function LoginPage() {
   return (
     <main className="min-h-screen grid lg:grid-cols-[1.2fr_420px] bg-[radial-gradient(circle_at_20%_20%,#7f1725_0,transparent_35%),#08090b]">
       <section className="hidden lg:flex flex-col justify-end p-14 pb-24">
-        <div className="text-[#d51f36] text-3xl font-black">SANGEET HUB</div>
+        <BrandWordmark className="text-3xl font-black" />
         <h1 className="text-6xl max-w-xl font-black leading-none mt-8">The Dance night begins</h1>
-        <p className="text-white/60 mt-5 max-w-lg">Take you plate and recline on the seat, ENJOY</p>
+        <p className="mt-5 max-w-lg font-serif text-xl italic tracking-wide text-white/75">Take Your Plate, Recline Back, ENJOY</p>
       </section>
       <section className="bg-black/55 backdrop-blur-xl flex items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-sm">

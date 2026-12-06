@@ -1,6 +1,6 @@
-# Sangeet Hub
+# WedFlix
 
-Sangeet Hub is a full-stack, private movie streaming application built with React, TypeScript, Vite, Tailwind CSS, Express, and PostgreSQL/Prisma.
+WedFlix is a full-stack, private movie streaming application built with React, TypeScript, Vite, Tailwind CSS, Express, and PostgreSQL/Prisma.
 
 ## Project structure
 
